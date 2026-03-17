@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disciplina Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: #0A0A0F;
+    font-family: 'Courier New', monospace;
+    color: #E8E8F0;
+  }
+  .tabs {
+    display: flex; max-width: 480px; margin: 0 auto;
+    padding: 12px 20px 0; gap: 8px;
+    background: #0A0A0F;
+  }
+  .tab-btn {
+    flex: 1; padding: 10px 6px;
+    background: transparent; border: 1px solid #1E1E2E;
+    border-radius: 10px 10px 0 0; cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-size: 11px; letter-spacing: 2px; color: #444; transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: #12121A; border-color: #2E2E4E;
+    border-bottom-color: #12121A; color: #E8E8F0;
+  }
+  .header {
+    background: #12121A; border-bottom: 1px solid #1E1E2E;
+    padding: 20px 20px 20px;
+  }
+  .header-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    max-width: 480px; margin: 0 auto;
+  }
+  .subtitle { font-size: 11px; letter-spacing: 3px; color: #555; margin-bottom: 4px; }
+  .title { font-size: 22px; font-weight: 700; color: #F0F0FF; }
+  .streak-box {
+    text-align: center; background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.25); border-radius: 12px; padding: 10px 16px;
+  }
+  .streak-num { font-size: 26px; font-weight: 800; color: #F59E0B; }
+  .streak-label { font-size: 9px; letter-spacing: 2px; color: #555; }
+  .progress-area { max-width: 480px; margin: 14px auto 0; }
+  .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: #555; }
+  .progress-bar-bg { height: 6px; background: #1A1A2E; border-radius: 99px; overflow: hidden; }
+  .progress-bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #6366F1, #818CF8); transition: width 0.5s ease;
+  }
+  .progress-bar-fill.perfect { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+  .day-selector {
+    max-width: 480px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 6px;
+  }
+  .day-btn {
+    flex: 1; padding: 8px 4px; background: transparent; border: 1px solid transparent;
+    border-radius: 10px; cursor: pointer; text-align: center; color: #444;
+    transition: all 0.2s; font-family: 'Courier New', monospace;
+  }
+  .day-btn.active { background: #1A1A2E; border-color: #2E2E4E; color: #E8E8F0; }
+  .day-name { font-size: 9px; letter-spacing: 1px; margin-bottom: 3px; }
+  .day-num { font-size: 13px; font-weight: 600; }
+  .day-pct { font-size: 9px; margin-top: 3px; }
+  .content { max-width: 480px; margin: 0 auto; padding: 0 20px 40px; }
+  .group { margin-bottom: 22px; }
+  .group-label { font-size: 10px; letter-spacing: 3px; margin-bottom: 10px; padding-left: 2px; }
+  .habit-btn {
+    display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+    background: #12121A; border: 1px solid #1E1E2E; border-radius: 12px;
+    cursor: pointer; width: 100%; text-align: left; margin-bottom: 8px;
+    transition: all 0.2s; color: #E8E8F0; font-family: 'Courier New', monospace;
+  }
+  .check-box {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid #2E2E4E;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; font-size: 12px; font-weight: 800;
+  }
+  .habit-emoji { font-size: 15px; }
+  .habit-name { font-size: 13px; font-weight: 500; color: #666; flex: 1; }
+  .habit-name.done { color: #E8E8F0; }
+  .done-label { font-size: 10px; letter-spacing: 1px; }
+  .celebration {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    align-items: center; justify-content: center; background: rgba(0,0,0,0.85);
+    flex-direction: column; gap: 16px;
+  }
+  .celebration.show { display: flex; }
+  .celeb-emoji { font-size: 72px; }
+  .celeb-title { font-size: 28px; font-weight: 700; color: #F59E0B; letter-spacing: 2px; }
+  .celeb-sub { color: #888; font-size: 14px; }
+  .perfect-banner {
+    display: none; text-align: center; padding: 20px;
+    border: 1px solid rgba(245,158,11,0.25); border-radius: 14px;
+    background: rgba(245,158,11,0.05); margin-top: 8px;
+  }
+  .perfect-banner.show { display: block; }
+  .perfect-banner .p-emoji { font-size: 32px; margin-bottom: 8px; }
+  .perfect-banner .p-title { color: #F59E0B; letter-spacing: 2px; font-size: 13px; }
+  .perfect-banner .p-sub { color: #555; font-size: 11px; margin-top: 4px; }
+  .habit-view { display: block; }
+  .habit-view.hide { display: none; }
+  .stats-section { display: none; }
+  .stats-section.show { display: block; }
+  .stats-inner { max-width: 480px; margin: 0 auto; padding: 16px 20px 40px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .stat-card {
+    background: #12121A; border: 1px solid #1E1E2E;
+    border-radius: 12px; padding: 14px 10px; text-align: center;
+  }
+  .stat-num { font-size: 22px; font-weight: 800; }
+  .stat-label { font-size: 8px; letter-spacing: 2px; color: #555; margin-top: 4px; }
+  .week-nav {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .week-nav-btn {
+    background: #12121A; border: 1px solid #1E1E2E; border-radius: 8px;
+    padding: 6px 12px; color: #888; cursor: pointer;
+    font-family: 'Courier New', monospace; font-size: 11px;
+  }
+  .week-range { font-size: 11px; color: #555; letter-spacing: 1px; }
+  .table-title { font-size: 10px; letter-spacing: 3px; color: #555; margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; }
+  .week-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .week-table th {
+    padding: 8px 3px; text-align: center; color: #555;
+    font-size: 9px; letter-spacing: 1px; border-bottom: 1px solid #1E1E2E;
+  }
+  .week-table th.hcol { text-align: left; min-width: 100px; }
+  .week-table td { padding: 7px 3px; text-align: center; border-bottom: 1px solid #0F0F18; font-size: 13px; }
+  .week-table td.hcol { text-align: left; font-size: 10px; color: #666; }
+  .week-table tr:hover td { background: #12121A; }
+  .cdone { color: #10B981; }
+  .cmiss { color: #EF4444; opacity: 0.5; }
+  .cskip { color: #2A2A3A; }
+  .cfuture { color: #1E1E2E; }
+</style>
+</head>
+<body>
+
+<div class="celebration" id="celebration">
+  <div class="celeb-emoji">🔥</div>
+  <div class="celeb-title">¡DÍA PERFECTO!</div>
+  <div class="celeb-sub">TOP 1% ACTIVATED</div>
+</div>
+
+<div style="background:#0A0A0F;padding-top:8px;">
+  <div class="tabs">
+    <button class="tab-btn active" id="tabH" onclick="switchTab('habits')">📋 HÁBITOS</button>
+    <button class="tab-btn"        id="tabS" onclick="switchTab('stats')">📊 PROGRESO</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="subtitle">DISCIPLINA TRACKER</div>
+      <div class="title">Top 1% Protocol</div>
+    </div>
+    <div class="streak-box">
+      <div class="streak-num" id="streakNum">0</div>
+      <div class="streak-label">RACHA</div>
+    </div>
+  </div>
+  <div class="progress-area" id="progArea">
+    <div class="progress-info">
+      <span id="dateLabel">Hoy</span>
+      <span id="progText">0/11 — 0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HABITS TAB -->
+
+<div class="habit-view" id="habitView">
+  <div class="day-selector" id="daySelector"></div>
+  <div class="content" id="habitList"></div>
+</div>
+
+<!-- STATS TAB -->
+
+<div class="stats-section" id="statsView">
+  <div class="stats-inner">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="week-nav">
+      <button class="week-nav-btn" onclick="changeWeek(-1)">← Ant</button>
+      <span class="week-range" id="weekRange"></span>
+      <button class="week-nav-btn" onclick="changeWeek(1)">Sig →</button>
+    </div>
+    <div class="table-title">REGISTRO SEMANAL</div>
+    <div class="table-wrap">
+      <table class="week-table" id="weekTable"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+// 0=Dom 1=Lun 2=Mar 3=Mié 4=Jue 5=Vie 6=Sáb
+const EMPANADAS_DAYS = [0,1,3,5]; // Dom,Lun,Mié,Vie
+
+const ALL_HABITS = [
+  { id:1,  name:"Rutina Mañana",      emoji:"🌅", group:"manana",     every:true },
+  { id:2,  name:"Tender Cama",         emoji:"🛏️", group:"manana",     every:true },
+  { id:3,  name:"Entrenamiento",       emoji:"💪", group:"manana",     every:true },
+  { id:4,  name:"Ejercicio Pesas",     emoji:"🏋️", group:"manana",     every:true },
+  { id:5,  name:"No Comida Procesada", emoji:"🥗", group:"cuerpo",     every:true },
+  { id:6,  name:"Lectura 10 min",      emoji:"📖", group:"mente",      every:true },
+  { id:7,  name:"Podcast+Curso 20m",   emoji:"🎙️", group:"mente",      every:true },
+  { id:8,  name:"Técnica Buscada",     emoji:"🔍", group:"mente",      every:true },
+  { id:9,  name:"Trabajar Negocio",    emoji:"💼", group:"negocio",    every:true },
+  { id:10, name:"NS — No Scroll",      emoji:"🚫", group:"disciplina", every:true },
+  { id:11, name:"NF — No Fap",         emoji:"🔒", group:"disciplina", every:true },
+  { id:12, name:"Hacer Empanadas",     emoji:"🫓", group:"negocio",    every:false, days:EMPANADAS_DAYS },
+];
+
+const GROUPS = {
+  manana:     {label:"MAÑANA",     color:"#F59E0B"},
+  cuerpo:     {label:"CUERPO",     color:"#10B981"},
+  mente:      {label:"MENTE",      color:"#6366F1"},
+  negocio:    {label:"NEGOCIO",    color:"#3B82F6"},
+  disciplina: {label:"DISCIPLINA", color:"#EF4444"},
+};
+
+const DN  = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+
+let data = JSON.parse(localStorage.getItem("hd_v5") || "{}");
+let selDay = dateKey(0);
+let weekOff = 0;
+
+function dateKey(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().split("T")[0];
+}
+function fromKey(k) {
+  const [y,m,d] = k.split("-");
+  return new Date(y, m-1, d);
+}
+function dow(k) { return fromKey(k).getDay(); }
+
+function habitsFor(k) {
+  const d = dow(k);
+  return ALL_HABITS.filter(h => h.every || (h.days && h.days.includes(d)));
+}
+
+function save() { localStorage.setItem("hd_v5", JSON.stringify(data)); }
+
+function streak() {
+  let c=0, o=0;
+  while(o<=365){
+    const k=dateKey(-o);
+    const hs=habitsFor(k);
+    const dd=data[k]||{};
+    if(hs.length && hs.filter(h=>dd[h.id]).length===hs.length){c++;o++;}
+    else break;
+  }
+  return c;
+}
+
+function switchTab(t) {
+  document.getElementById("tabH").className = "tab-btn"+(t==="habits"?" active":"");
+  document.getElementById("tabS").className = "tab-btn"+(t==="stats"?" active":"");
+  document.getElementById("habitView").className = "habit-view"+(t==="habits"?"":" hide");
+  document.getElementById("statsView").className = "stats-section"+(t==="stats"?" show":"");
+  document.getElementById("progArea").style.display = t==="habits"?"":"none";
+  if(t==="stats") renderStats();
+}
+
+// ── HABIT VIEW ──────────────────────────────────────────────
+function getWeekDaysFromMonday() {
+  const today = new Date();
+  const d = today.getDay(); // 0=Dom
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (d === 0 ? 6 : d - 1));
+  return Array.from({length: 7}, (_, i) => {
+    const x = new Date(monday);
+    x.setDate(monday.getDate() + i);
+    return x.toISOString().split("T")[0];
+  });
+}
+
+function renderDays() {
+  const c = document.getElementById("daySelector");
+  c.innerHTML = "";
+  const today = dateKey(0);
+  const weekDaysList = getWeekDaysFromMonday();
+  weekDaysList.forEach(k => {
+    const hs=habitsFor(k), dd=data[k]||{};
+    const pct=hs.length?Math.round(hs.filter(h=>dd[h.id]).length/hs.length*100):0;
+    const isFuture = k > today;
+    const btn=document.createElement("button");
+    btn.className="day-btn"+(k===selDay?" active":"");
+    if(isFuture) btn.style.opacity="0.35";
+    const lbl=k===today?"HOY":k.split("-")[2];
+    const ph=pct>0&&!isFuture?`<div class="day-pct" style="color:${pct===100?'#F59E0B':'#6366F1'}">${pct}%</div>`:"";
+    btn.innerHTML=`<div class="day-name">${DN[dow(k)]}</div><div class="day-num">${lbl}</div>${ph}`;
+    btn.onclick=()=>{selDay=k;render();};
+    c.appendChild(btn);
+  });
+}
+
+function renderHabits() {
+  const c=document.getElementById("habitList");
+  c.innerHTML="";
+  const dd=data[selDay]||{};
+  const todayHabits=habitsFor(selDay);
+
+  const grouped={};
+  todayHabits.forEach(h=>{
+    if(!grouped[h.group]) grouped[h.group]=[];
+    grouped[h.group].push(h);
+  });
+
+  Object.entries(grouped).forEach(([grp,habits])=>{
+    const g=GROUPS[grp];
+    const div=document.createElement("div");
+    div.className="group";
+    div.innerHTML=`<div class="group-label" style="color:${g.color}">${g.label}</div>`;
+    habits.forEach(habit=>{
+      const done=!!dd[habit.id];
+      const btn=document.createElement("button");
+      btn.className="habit-btn";
+      if(done){btn.style.background=`${g.color}12`;btn.style.borderColor=`${g.color}40`;}
+      btn.innerHTML=`
+        <div class="check-box" style="${done?`background:${g.color};border-color:${g.color}`:''}">
+          ${done?'<span style="color:#000">✓</span>':''}
+        </div>
+        <span class="habit-emoji">${habit.emoji}</span>
+        <span class="habit-name ${done?'done':''}">${habit.name}</span>
+        ${done?`<span class="done-label" style="color:${g.color}">DONE</span>`:''}
+      `;
+      btn.onclick=()=>toggle(habit.id);
+      div.appendChild(btn);
+    });
+    c.appendChild(div);
+  });
+
+  const comp=todayHabits.filter(h=>dd[h.id]).length;
+  const ban=document.createElement("div");
+  ban.className="perfect-banner"+(comp===todayHabits.length&&todayHabits.length>0?" show":"");
+  ban.innerHTML=`<div class="p-emoji">🔥</div><div class="p-title">DÍA PERFECTO</div><div class="p-sub">Racha: ${streak()} días</div>`;
+  c.appendChild(ban);
+}
+
+function renderHeader() {
+  const dd=data[selDay]||{};
+  const hs=habitsFor(selDay);
+  const comp=hs.filter(h=>dd[h.id]).length;
+  const pct=hs.length?Math.round(comp/hs.length*100):0;
+  document.getElementById("progText").textContent=`${comp}/${hs.length} — ${pct}%`;
+  const f=document.getElementById("progFill");
+  f.style.width=pct+"%";
+  f.className="progress-bar-fill"+(pct===100?" perfect":"");
+  document.getElementById("streakNum").textContent=streak();
+  const isToday=selDay===dateKey(0);
+  document.getElementById("dateLabel").textContent=isToday
+    ?"Hoy"
+    :fromKey(selDay).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short"});
+}
+
+function toggle(id) {
+  if(!data[selDay]) data[selDay]={};
+  data[selDay][id]=!data[selDay][id];
+  save();
+  const hs=habitsFor(selDay);
+  if(hs.filter(h=>data[selDay][h.id]).length===hs.length){
+    const cel=document.getElementById("celebration");
+    cel.classList.add("show");
+    setTimeout(()=>cel.classList.remove("show"),3000);
+  }
+  render();
+}
+
+// ── STATS VIEW ──────────────────────────────────────────────
+function weekDays(off) {
+  const today=new Date();
+  const d=today.getDay();
+  const mon=new Date(today);
+  mon.setDate(today.getDate()-(d===0?6:d-1)+off*7);
+  return Array.from({length:7},(_,i)=>{
+    const x=new Date(mon); x.setDate(mon.getDate()+i);
+    return x.toISOString().split("T")[0];
+  });
+}
+
+function changeWeek(dir){ weekOff+=dir; renderStats(); }
+
+function renderStats() {
+  const days=weekDays(weekOff);
+  const today=dateKey(0);
+
+  // week range
+  const f=fromKey(days[0]), l=fromKey(days[6]);
+  document.getElementById("weekRange").textContent=
+    `${f.getDate()} ${f.toLocaleDateString("es-ES",{month:"short"})} – ${l.getDate()} ${l.toLocaleDateString("es-ES",{month:"short"})}`;
+
+  // global stats
+  const allKeys=Object.keys(data);
+  let totDays=0,perfDays=0,totDone=0,totPoss=0;
+  allKeys.forEach(k=>{
+    const hs=habitsFor(k), dd=data[k]||{};
+    const done=hs.filter(h=>dd[h.id]).length;
+    if(hs.length){totDays++;totDone+=done;totPoss+=hs.length;if(done===hs.length)perfDays++;}
+  });
+  const avgPct=totPoss?Math.round(totDone/totPoss*100):0;
+
+  document.getElementById("statsGrid").innerHTML=`
+    <div class="stat-card"><div class="stat-num" style="color:#F59E0B">${streak()}</div><div class="stat-label">RACHA</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#10B981">${perfDays}</div><div class="stat-label">PERFECTOS</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#6366F1">${avgPct}%</div><div class="stat-label">PROMEDIO</div></div>
+  `;
+
+  // table
+  const tbl=document.getElementById("weekTable");
+  let head=`<thead><tr><th class="hcol">HÁBITO</th>`;
+  days.forEach(k=>{
+    const isTod=k===today;
+    head+=`<th style="${isTod?'color:#CCC':''}">${DN[dow(k)]}<br><span style="font-size:8px">${k.split("-")[2]}</span></th>`;
+  });
+  head+=`<th>%</th></tr></thead>`;
+
+  let body="<tbody>";
+  ALL_HABITS.forEach(habit=>{
+    let row=`<tr><td class="hcol">${habit.emoji} ${habit.name}</td>`;
+    let doneC=0,appC=0;
+    days.forEach(k=>{
+      const d=dow(k);
+      const applies=habit.every||(habit.days&&habit.days.includes(d));
+      const isFuture=k>today;
+      if(!applies){row+=`<td class="cskip">—</td>`;}
+      else if(isFuture){row+=`<td class="cfuture">·</td>`;}
+      else{
+        appC++;
+        const done=!!(data[k]||{})[habit.id];
+        if(done){doneC++;row+=`<td class="cdone">✓</td>`;}
+        else{row+=`<td class="cmiss">✗</td>`;}
+      }
+    });
+    const pct=appC?Math.round(doneC/appC*100):null;
+    const pc=pct===null?"#333":pct>=80?"#10B981":pct>=50?"#F59E0B":"#EF4444";
+    row+=`<td style="color:${pc};font-size:11px">${pct!==null?pct+"%":"—"}</td></tr>`;
+    body+=row;
+  });
+
+  // totals row
+  body+=`<tr style="border-top:1px solid #2E2E4E"><td class="hcol" style="color:#555;font-size:9px;letter-spacing:2px">TOTAL</td>`;
+  days.forEach(k=>{
+    const isFuture=k>today;
+    if(isFuture){body+=`<td class="cfuture">·</td>`;return;}
+    const hs=habitsFor(k), dd=data[k]||{};
+    const done=hs.filter(h=>dd[h.id]).length;
+    const pct=hs.length?Math.round(done/hs.length*100):0;
+    const col=pct===100?"#F59E0B":pct>=60?"#6366F1":"#EF4444";
+    body+=`<td style="color:${col};font-weight:700;font-size:12px">${pct}%</td>`;
+  });
+  body+=`<td></td></tr></tbody>`;
+  tbl.innerHTML=head+body;
+}
+
+function render(){ renderDays(); renderHabits(); renderHeader(); }
+render();
+</script>
+
+</body>
+</html>
